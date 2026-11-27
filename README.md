@@ -4,7 +4,7 @@ Banc de test **Software-in-the-Loop (SIL)** pour un calculateur automobile simul
 un contrôleur de **lève-vitre électrique** écrit en C, testé automatiquement sur PC
 via un **bus CAN virtuel**, sans aucun matériel.
 
-> 🚧 Projet en cours de construction – étape 3 / 14 : logique de l'ECU écrite ([ecu/src/window_ctrl.c](ecu/src/window_ctrl.c), [conception](docs/window_ctrl_design.md)).
+> 🚧 Projet en cours de construction – étape 4 / 14 : 40 tests unitaires Unity ([tests/unit](tests/unit)).
 
 ## Objectifs
 
@@ -41,3 +41,13 @@ Python · python-can · cantools · pytest · udsoncan · GitHub Actions
 ## Normes et références
 
 Cycle en V · ISO 26262 (sécurité fonctionnelle) · ASPICE (SWE.4 à SWE.6) · MISRA C:2012 · ISO 14229 (UDS)
+
+## Lancer les tests
+
+Prérequis : `gcc` et `make` (Linux ou WSL).
+
+```bash
+make test     # compile et lance les tests unitaires
+make build    # compile l'ECU seul
+make clean    # supprime les fichiers générés
+```
