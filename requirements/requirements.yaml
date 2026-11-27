@@ -1,0 +1,195 @@
+# =============================================================================
+#  Exigences logicielles – ECU lève-vitre électrique (Window Lift ECU)
+# =============================================================================
+#
+#  Ce fichier est la SOURCE UNIQUE des exigences du projet.
+#  Chaque test (unitaire, système, injection de défauts) doit citer l'ID
+#  d'au moins une exigence ; l'outil tools/trace_matrix.py s'en servira pour
+#  produire la matrice de traçabilité exigences -> tests -> résultats.
+#
+#  Champs de chaque exigence :
+#    id           : identifiant unique et stable (ne jamais réutiliser un ID)
+#    titre        : résumé court
+#    description  : le comportement attendu, formulé avec "doit"
+#    justification: pourquoi cette exigence existe
+#    categorie    : fonctionnelle | securite | diagnostic | robustesse | communication
+#    niveaux_test : unitaire (SWE.4) | systeme (SWE.5/SWE.6) | injection_defauts
+#    critere_acceptation : ce que le test mesure pour dire OK / KO
+#
+#  Les valeurs numériques (20 ms, 2 A, 300 ms, 500 ms...) sont des choix
+#  pédagogiques ; si elles changent, les tests doivent changer avec elles.
+# =============================================================================
+
+document:
+  titre: Spécification des exigences logicielles – ECU lève-vitre
+  version: 1.0
+  cycle_ecu_ms: 10          # la logique de l'ECU s'exécute toutes les 10 ms
+
+exigences:
+
+  # ---------------------------------------------------------------------------
+  #  Commande de base
+  # ---------------------------------------------------------------------------
+  - id: REQ-001
+    titre: Montée sur appui du bouton
+    description: >
+      Quand le signal Btn_Up (message 0x100) vaut 1, l'ECU doit commander
+      le moteur en montée (Motor_Cmd = MONTEE) en moins de 20 ms.
+    justification: Réactivité perçue par le conducteur.
+    categorie: fonctionnelle
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      Délai entre l'émission de Btn_Up = 1 et la réception de
+      Motor_Cmd = MONTEE dans 0x200 inférieur à 20 ms.
+
+  - id: REQ-002
+    titre: Descente sur appui du bouton
+    description: >
+      Quand le signal Btn_Down (message 0x100) vaut 1, l'ECU doit commander
+      le moteur en descente (Motor_Cmd = DESCENTE) en moins de 20 ms.
+    justification: Réactivité perçue par le conducteur.
+    categorie: fonctionnelle
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      Délai entre l'émission de Btn_Down = 1 et la réception de
+      Motor_Cmd = DESCENTE dans 0x200 inférieur à 20 ms.
+
+  - id: REQ-003
+    titre: Ordres contradictoires
+    description: >
+      Si Btn_Up et Btn_Down valent 1 en même temps, l'ECU doit arrêter
+      le moteur (Motor_Cmd = ARRET).
+    justification: >
+      Un ordre ambigu ne doit jamais produire un mouvement (principe de
+      l'état sûr).
+    categorie: securite
+    niveaux_test: [unitaire, systeme]
+    critere_acceptation: Motor_Cmd = ARRET tant que les deux boutons sont appuyés.
+
+  - id: REQ-004
+    titre: Mode automatique
+    description: >
+      Un appui continu de plus de 300 ms sur un bouton doit activer le mode
+      automatique (Mode = AUTO) : la vitre continue jusqu'en bout de course
+      après le relâchement du bouton.
+    justification: Confort ("one touch up/down").
+    categorie: fonctionnelle
+    niveaux_test: [unitaire, systeme]
+    critere_acceptation: >
+      Appui de 350 ms puis relâchement : Mode = AUTO et le moteur continue
+      jusqu'à Position = 0 % ou 100 %. Appui de 250 ms : pas de mode AUTO.
+
+  # ---------------------------------------------------------------------------
+  #  Sécurité
+  # ---------------------------------------------------------------------------
+  - id: REQ-005
+    titre: Anti-pincement
+    description: >
+      En montée, si Motor_Current dépasse 2000 mA, l'ECU doit inverser le
+      moteur et redescendre la vitre de 10 % de sa course.
+    justification: >
+      Éviter de coincer la main ou le cou d'un passager (risque de blessure,
+      exigence de sécurité majeure).
+    categorie: securite
+    niveaux_test: [unitaire, systeme]
+    critere_acceptation: >
+      Courant injecté à 2100 mA pendant la montée : Motor_Cmd passe à
+      DESCENTE dans le cycle suivant, puis ARRET après 10 % de course.
+      Courant à 1900 mA : aucune inversion.
+
+  - id: REQ-006
+    titre: Arrêt en fin de course
+    description: >
+      Quand Window_Position atteint 0 % (en descente) ou 100 % (en montée),
+      l'ECU doit arrêter le moteur.
+    justification: Éviter de forcer le moteur et le mécanisme en butée.
+    categorie: fonctionnelle
+    niveaux_test: [unitaire]
+    critere_acceptation: Motor_Cmd = ARRET dès que la position limite est atteinte.
+
+  # ---------------------------------------------------------------------------
+  #  Surveillance de la communication
+  # ---------------------------------------------------------------------------
+  - id: REQ-007
+    titre: Perte du message boutons
+    description: >
+      Si le message 0x100 (Door_Buttons) n'est pas reçu pendant 500 ms,
+      l'ECU doit arrêter le moteur et passer en mode dégradé
+      (Mode = DEGRADE).
+    justification: >
+      Sans information fiable des boutons, l'ECU ne doit pas continuer à
+      bouger la vitre.
+    categorie: securite
+    niveaux_test: [systeme, injection_defauts]
+    critere_acceptation: >
+      Après arrêt de l'émission de 0x100 : Mode = DEGRADE et
+      Motor_Cmd = ARRET entre 500 ms et 600 ms. Pas de mode dégradé si
+      l'absence dure moins de 500 ms.
+
+  - id: REQ-008
+    titre: Code défaut de perte de communication
+    description: >
+      Dans la situation de REQ-007, l'ECU doit enregistrer le code défaut
+      DTC 0xC10000 (perte de communication).
+    justification: Permettre au garage de diagnostiquer la panne.
+    categorie: diagnostic
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      Une lecture UDS 0x19 après la perte de communication retourne le
+      DTC 0xC10000.
+
+  - id: REQ-009
+    titre: Émission périodique de l'état
+    description: >
+      L'ECU doit émettre le message 0x200 (Window_Status) toutes les
+      100 ms, contenant Motor_Cmd, Mode et Position.
+    justification: Les autres calculateurs (tableau de bord...) ont besoin de l'état.
+    categorie: communication
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      Sur 2 s de mesure, période moyenne entre 95 et 105 ms, aucune
+      période supérieure à 120 ms.
+
+  # ---------------------------------------------------------------------------
+  #  Diagnostic UDS (ISO 14229)
+  # ---------------------------------------------------------------------------
+  - id: REQ-010
+    titre: Lecture et effacement des codes défaut
+    description: >
+      L'ECU doit répondre au service UDS 0x19 (ReadDTCInformation) et au
+      service 0x14 (ClearDiagnosticInformation) sur les identifiants
+      0x7E0 (requête) / 0x7E8 (réponse).
+    justification: Fonctions de diagnostic standard en atelier.
+    categorie: diagnostic
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      0x19 retourne la liste des DTC actifs ; après 0x14, la liste est vide.
+      Réponses positives = identifiant du service + 0x40.
+
+  - id: REQ-011
+    titre: Lecture de la version logicielle
+    description: >
+      L'ECU doit répondre au service UDS 0x22 (ReadDataByIdentifier) avec
+      l'identifiant 0xF190 en renvoyant le numéro de version du logiciel.
+    justification: Identifier le logiciel installé (traçabilité en production).
+    categorie: diagnostic
+    niveaux_test: [systeme]
+    critere_acceptation: >
+      Réponse 0x62 0xF1 0x90 suivie de la version ; un identifiant inconnu
+      renvoie la réponse négative 0x7F 0x22 0x31 (requestOutOfRange).
+
+  # ---------------------------------------------------------------------------
+  #  Robustesse
+  # ---------------------------------------------------------------------------
+  - id: REQ-012
+    titre: Message de longueur incorrecte
+    description: >
+      Un message CAN reçu avec une longueur (DLC) différente de celle
+      définie dans le fichier DBC doit être ignoré, sans changer l'état
+      de l'ECU.
+    justification: Un message corrompu ne doit pas provoquer de mouvement.
+    categorie: robustesse
+    niveaux_test: [injection_defauts]
+    critere_acceptation: >
+      Envoi de 0x100 avec un DLC incorrect et Btn_Up = 1 : Motor_Cmd reste
+      inchangé et l'ECU continue d'émettre 0x200.
