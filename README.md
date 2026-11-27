@@ -4,7 +4,7 @@ Banc de test **Software-in-the-Loop (SIL)** pour un calculateur automobile simul
 un contrôleur de **lève-vitre électrique** écrit en C, testé automatiquement sur PC
 via un **bus CAN virtuel**, sans aucun matériel.
 
-> 🚧 Projet en cours de construction – étape 2 / 14 : exigences rédigées ([requirements/requirements.yaml](requirements/requirements.yaml)).
+> 🚧 Projet en cours de construction – étape 3 / 14 : logique de l'ECU écrite ([ecu/src/window_ctrl.c](ecu/src/window_ctrl.c), [conception](docs/window_ctrl_design.md)).
 
 ## Objectifs
 
