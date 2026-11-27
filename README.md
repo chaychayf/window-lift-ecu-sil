@@ -4,7 +4,7 @@ Banc de test **Software-in-the-Loop (SIL)** pour un calculateur automobile simul
 un contrôleur de **lève-vitre électrique** écrit en C, testé automatiquement sur PC
 via un **bus CAN virtuel**, sans aucun matériel.
 
-> 🚧 Projet en cours de construction – étape 4 / 14 : 40 tests unitaires Unity ([tests/unit](tests/unit)).
+> 🚧 Projet en cours de construction – étape 5 / 14 : 40 tests unitaires, couverture 100 % lignes / branches / MC/DC ([détails](docs/coverage.md)).
 
 ## Objectifs
 
@@ -48,6 +48,8 @@ Prérequis : `gcc` et `make` (Linux ou WSL).
 
 ```bash
 make test     # compile et lance les tests unitaires
+make coverage # tests + couverture lignes/branches (nécessite lcov)
+make mcdc     # tests + couverture MC/DC (nécessite gcc-14)
 make build    # compile l'ECU seul
 make clean    # supprime les fichiers générés
 ```
