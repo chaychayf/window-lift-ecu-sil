@@ -1,0 +1,34 @@
+# --- C : objets et binaires ---
+*.o
+*.a
+*.so
+*.elf
+*.bin
+*.out
+ecu_sim
+build/
+
+# --- Couverture de code (gcov / lcov) ---
+*.gcno
+*.gcda
+*.gcov
+*.info
+coverage/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# --- Rapports de test générés ---
+results.xml
+report.html
+reports/
+
+# --- Éditeurs et système ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
