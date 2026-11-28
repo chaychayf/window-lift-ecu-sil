@@ -152,7 +152,9 @@ static void process_safety(WindowCtrl_t *ctx, uint16_t current_ma,
     {
         ctx->state = STATE_ARRET;
     }
-    if (is_moving_down(ctx->state) && (pos <= WINDOW_CTRL_POS_MIN_PCT))
+    /* pos est non signé et la butée basse vaut 0 : on teste l'égalité
+       (un test "<= 0" sur un non signé est signalé par l'analyse statique). */
+    if (is_moving_down(ctx->state) && (pos == WINDOW_CTRL_POS_MIN_PCT))
     {
         ctx->state = STATE_ARRET;
     }
@@ -198,34 +200,13 @@ static void compute_outputs(const WindowCtrl_t *ctx, bool comm_lost,
     out->comm_loss_active = comm_lost;
 }
 
-/* ------------------------------------------------------------------------- */
-/*  API                                                                       */
-/* ------------------------------------------------------------------------- */
-
-void window_ctrl_init(WindowCtrl_t *ctx)
-{
-    if (ctx != NULL)
-    {
-        ctx->state            = STATE_ARRET;
-        ctx->up_cycles        = 0U;
-        ctx->down_cycles      = 0U;
-        ctx->cycles_since_msg = 0U;
-        ctx->pinch_target_pct = 0U;
-        ctx->wait_release     = false;
-    }
-}
-
-void window_ctrl_step(WindowCtrl_t *ctx,
-                      const WindowCtrlInputs_t *in,
-                      WindowCtrlOutputs_t *out)
+/** Corps du cycle ; les pointeurs ont déjà été vérifiés par l'appelant. */
+static void step_checked(WindowCtrl_t *ctx,
+                         const WindowCtrlInputs_t *in,
+                         WindowCtrlOutputs_t *out)
 {
     bool    comm_lost;
     uint8_t pos;
-
-    if ((ctx == NULL) || (in == NULL) || (out == NULL))
-    {
-        return;
-    }
 
     /* Une position hors plage (capteur défaillant) est ramenée à 100 %. */
     pos = (in->position_pct > WINDOW_CTRL_POS_MAX_PCT)
@@ -275,4 +256,33 @@ void window_ctrl_step(WindowCtrl_t *ctx,
 
     /* 5. Sorties. */
     compute_outputs(ctx, comm_lost, out);
+}
+
+/* ------------------------------------------------------------------------- */
+/*  API                                                                       */
+/* ------------------------------------------------------------------------- */
+
+void window_ctrl_init(WindowCtrl_t *ctx)
+{
+    if (ctx != NULL)
+    {
+        ctx->state            = STATE_ARRET;
+        ctx->up_cycles        = 0U;
+        ctx->down_cycles      = 0U;
+        ctx->cycles_since_msg = 0U;
+        ctx->pinch_target_pct = 0U;
+        ctx->wait_release     = false;
+    }
+}
+
+void window_ctrl_step(WindowCtrl_t *ctx,
+                      const WindowCtrlInputs_t *in,
+                      WindowCtrlOutputs_t *out)
+{
+    /* MISRA C:2012 règle 15.5 : un seul point de sortie, pas de return
+       anticipé. Un pointeur nul rend l'appel sans effet. */
+    if ((ctx != NULL) && (in != NULL) && (out != NULL))
+    {
+        step_checked(ctx, in, out);
+    }
 }

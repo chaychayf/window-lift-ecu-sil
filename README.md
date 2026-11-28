@@ -4,7 +4,7 @@ Banc de test **Software-in-the-Loop (SIL)** pour un calculateur automobile simul
 un contrôleur de **lève-vitre électrique** écrit en C, testé automatiquement sur PC
 via un **bus CAN virtuel**, sans aucun matériel.
 
-> 🚧 Projet en cours de construction – étape 5 / 14 : 40 tests unitaires, couverture 100 % lignes / branches / MC/DC ([détails](docs/coverage.md)).
+> 🚧 Projet en cours de construction – étape 6 / 14 : 40 tests unitaires, couverture 100 % lignes / branches / MC/DC ([détails](docs/coverage.md)), 0 écart MISRA ([détails](docs/misra_deviations.md)).
 
 ## Objectifs
 
@@ -50,6 +50,7 @@ Prérequis : `gcc` et `make` (Linux ou WSL).
 make test     # compile et lance les tests unitaires
 make coverage # tests + couverture lignes/branches (nécessite lcov)
 make mcdc     # tests + couverture MC/DC (nécessite gcc-14)
+make misra    # analyse statique MISRA C:2012 (nécessite cppcheck)
 make build    # compile l'ECU seul
 make clean    # supprime les fichiers générés
 ```
