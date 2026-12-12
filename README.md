@@ -1,4 +1,4 @@
-# Window Lift ECU – Banc de validation SIL
+# Window Lift ECU – Banc de validationSIL
 
 Banc de test **Software-in-the-Loop (SIL)** pour un calculateur automobile simulé :
 un contrôleur de **lève-vitre électrique** écrit en C, testé automatiquement sur PC
